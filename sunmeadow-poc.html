@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sunmeadow Farm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Quicksand:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky-top:#CDEFEF;
+    --sky-bottom:#FFF3DC;
+    --soil:#8A6552;
+    --soil-dark:#6E4F3F;
+    --grass:#7FBE8C;
+    --grass-dark:#5FA06E;
+    --forest:#2F5140;
+    --forest-soft:#3D5A45;
+    --gold:#FFC857;
+    --gold-dark:#E8A93B;
+    --blossom:#FF8FAB;
+    --card:#FFFDF7;
+    --ink:#2F5140;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:'Quicksand',sans-serif;
+    background:linear-gradient(180deg,var(--sky-top) 0%, var(--sky-bottom) 65%, #FBE7B8 100%);
+    min-height:100vh;
+    overflow-x:hidden;
+    color:var(--ink);
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding-bottom:40px;
+  }
+
+  /* ---------- Ambient background ---------- */
+  .sun{
+    position:absolute; top:18px; right:24px;
+    width:64px; height:64px; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #FFE9A8, var(--gold) 70%);
+    box-shadow:0 0 40px 8px rgba(255,200,87,0.45);
+    animation:pulse 4s ease-in-out infinite;
+    z-index:0;
+  }
+  @keyframes pulse{
+    0%,100%{transform:scale(1);}
+    50%{transform:scale(1.06);}
+  }
+  .cloud{
+    position:absolute; opacity:0.9; z-index:0;
+    animation:drift linear infinite;
+  }
+  .cloud svg{display:block; filter:drop-shadow(0 4px 6px rgba(120,140,150,0.15));}
+  @keyframes drift{
+    from{transform:translateX(-120px);}
+    to{transform:translateX(calc(100vw + 120px));}
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    width:100%; max-width:520px;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 20px 8px;
+    position:relative; z-index:2;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .brand{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:1.5rem;
+    color:var(--forest);
+    display:flex; align-items:center; gap:8px;
+    letter-spacing:0.2px;
+  }
+  .brand .leaf{font-size:1.3rem; animation:sway 3s ease-in-out infinite;}
+  @keyframes sway{
+    0%,100%{transform:rotate(-8deg);}
+    50%{transform:rotate(8deg);}
+  }
+  .stats{display:flex; gap:8px; flex-wrap:wrap;}
+  .pill{
+    background:var(--card);
+    border-radius:999px;
+    padding:7px 14px;
+    display:flex; align-items:center; gap:6px;
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:0.9rem;
+    box-shadow:0 3px 0 rgba(47,81,64,0.12);
+    border:2px solid #F0E6CF;
+    cursor:default;
+  }
+  .pill.coins{color:var(--gold-dark);}
+  .pill.day{color:var(--forest-soft);}
+  .pill.bloom{color:#D6467C; cursor:pointer; transition:transform 0.1s ease, opacity 0.15s ease;}
+  .pill.bloom:active{transform:scale(0.95);}
+  .pill.bloom.disabled{opacity:0.45; cursor:default; color:#9A8B93;}
+  .pill.pulse{animation:pillPop 0.4s ease;}
+  @keyframes pillPop{
+    0%{transform:scale(1);}
+    35%{transform:scale(1.18);}
+    100%{transform:scale(1);}
+  }
+
+  /* ---------- Farm plot ---------- */
+  main{
+    position:relative; z-index:2;
+    width:100%; max-width:480px;
+    padding:14px 16px 0;
+  }
+  .field-frame{
+    background:linear-gradient(180deg,var(--grass), var(--grass-dark));
+    border-radius:28px;
+    padding:16px;
+    box-shadow:0 10px 0 rgba(47,81,64,0.18), 0 18px 30px rgba(47,81,64,0.15);
+    position:relative;
+  }
+  .field-frame::before{
+    content:'';
+    position:absolute; inset:0;
+    border-radius:28px;
+    background-image: radial-gradient(rgba(255,255,255,0.10) 2px, transparent 2px);
+    background-size:16px 16px;
+    pointer-events:none;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:10px;
+    position:relative;
+  }
+  .tile{
+    aspect-ratio:1/1;
+    border-radius:16px;
+    background:linear-gradient(160deg, var(--soil), var(--soil-dark));
+    position:relative;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,0.18), 0 3px 0 rgba(0,0,0,0.1);
+    transition:transform 0.15s ease;
+    overflow:visible;
+  }
+  .tile:active{transform:scale(0.94);}
+  .tile.empty::after{
+    content:'+';
+    color:rgba(255,255,255,0.55);
+    font-size:1.6rem;
+    font-weight:700;
+    font-family:'Baloo 2',sans-serif;
+  }
+  .tile.empty:hover::after{color:rgba(255,255,255,0.85);}
+  .crop{
+    font-size:1.9rem;
+    transform-origin:center bottom;
+    animation:idleBob 2.6s ease-in-out infinite;
+    filter:drop-shadow(0 3px 2px rgba(0,0,0,0.18));
+  }
+  @keyframes idleBob{
+    0%,100%{transform:translateY(0) scale(1);}
+    50%{transform:translateY(-3px) scale(1.03);}
+  }
+  .crop.sprout{font-size:1.3rem; animation:idleBob 2s ease-in-out infinite;}
+  .crop.ripe{animation:ripeGlow 1.4s ease-in-out infinite;}
+  @keyframes ripeGlow{
+    0%,100%{transform:translateY(0) scale(1); filter:drop-shadow(0 3px 2px rgba(0,0,0,0.18)) drop-shadow(0 0 0px rgba(255,200,87,0));}
+    50%{transform:translateY(-5px) scale(1.08); filter:drop-shadow(0 5px 3px rgba(0,0,0,0.2)) drop-shadow(0 0 10px rgba(255,200,87,0.7));}
+  }
+  .just-planted{animation:plantPop 0.4s ease;}
+  @keyframes plantPop{
+    0%{transform:scale(0);}
+    60%{transform:scale(1.2);}
+    100%{transform:scale(1);}
+  }
+  .progress-ring{
+    position:absolute; bottom:4px; left:50%; transform:translateX(-50%);
+    width:70%; height:5px; background:rgba(0,0,0,0.25); border-radius:4px; overflow:hidden;
+  }
+  .progress-ring > div{
+    height:100%; background:linear-gradient(90deg, var(--gold), #FFDA85);
+    width:0%; transition:width 0.3s linear;
+  }
+
+  /* harvest burst */
+  .burst{
+    position:absolute; inset:0; pointer-events:none;
+  }
+  .spark{
+    position:absolute; left:50%; top:40%;
+    font-size:1rem;
+    opacity:1;
+    animation:sparkFly 0.7s ease-out forwards;
+  }
+  @keyframes sparkFly{
+    to{ transform: translate(var(--dx), var(--dy)) scale(0.4) rotate(90deg); opacity:0; }
+  }
+  .coin-fly{
+    position:fixed;
+    font-size:1.3rem;
+    z-index:50;
+    pointer-events:none;
+    animation:coinArc 0.75s cubic-bezier(.2,.7,.4,1) forwards;
+  }
+  @keyframes coinArc{
+    0%{transform:translate(0,0) scale(1); opacity:1;}
+    60%{opacity:1;}
+    100%{transform:translate(var(--tx), var(--ty)) scale(0.5); opacity:0;}
+  }
+
+  /* ---------- Seed picker ---------- */
+  .sheet-backdrop{
+    position:fixed; inset:0; background:rgba(47,81,64,0.35);
+    z-index:40; display:flex; align-items:flex-end; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity 0.25s ease;
+  }
+  .sheet-backdrop.open{opacity:1; pointer-events:auto;}
+  .sheet{
+    background:var(--card);
+    width:100%; max-width:480px;
+    border-radius:24px 24px 0 0;
+    padding:20px 18px 26px;
+    transform:translateY(100%);
+    transition:transform 0.3s cubic-bezier(.2,.8,.3,1);
+    box-shadow:0 -8px 30px rgba(0,0,0,0.15);
+  }
+  .sheet-backdrop.open .sheet{transform:translateY(0);}
+  .sheet h3{
+    font-family:'Baloo 2',sans-serif; margin:0 0 14px; font-size:1.2rem; color:var(--forest);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .sheet h3 span.close{font-size:1.3rem; cursor:pointer; color:#B7AB8E;}
+  .seed-list{display:flex; flex-direction:column; gap:10px; max-height:52vh; overflow-y:auto; padding-right:2px;}
+  .seed-item{
+    display:flex; align-items:center; gap:12px;
+    background:#FBF6E9; border-radius:16px; padding:10px 14px;
+    cursor:pointer; border:2px solid transparent;
+    transition:border-color 0.15s ease, transform 0.1s ease;
+  }
+  .seed-item:active{transform:scale(0.97);}
+  .seed-item.disabled{opacity:0.45; cursor:not-allowed;}
+  .seed-emoji{font-size:1.6rem;}
+  .seed-info{flex:1;}
+  .seed-name{font-weight:700; font-size:0.95rem;}
+  .seed-time{font-size:0.75rem; color:#8B8065; font-family:'JetBrains Mono',monospace;}
+  .seed-cost{
+    font-family:'JetBrains Mono',monospace; font-weight:700; color:var(--gold-dark);
+    background:#FFF3D6; padding:4px 10px; border-radius:999px; font-size:0.85rem;
+  }
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed; top:16px; left:50%; transform:translateX(-50%) translateY(-40px);
+    background:var(--forest); color:var(--card);
+    padding:10px 18px; border-radius:999px;
+    font-family:'Quicksand',sans-serif; font-weight:700; font-size:0.85rem;
+    opacity:0; transition:transform 0.25s ease, opacity 0.25s ease;
+    z-index:60; white-space:nowrap;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0); opacity:1;}
+
+  footer{
+    margin-top:18px; text-align:center; color:#7A9285; font-size:0.8rem; z-index:2; position:relative; padding:0 20px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="sun"></div>
+  <div class="cloud" id="cloud1" style="top:60px;"><svg width="90" height="34" viewBox="0 0 90 34"><ellipse cx="30" cy="20" rx="28" ry="14" fill="white"/><ellipse cx="55" cy="14" rx="20" ry="14" fill="white"/></svg></div>
+  <div class="cloud" id="cloud2" style="top:110px;"><svg width="70" height="28" viewBox="0 0 70 28"><ellipse cx="24" cy="16" rx="22" ry="11" fill="white"/><ellipse cx="44" cy="11" rx="16" ry="11" fill="white"/></svg></div>
+
+  <header>
+    <div class="brand"><span class="leaf">🌿</span>Sunmeadow</div>
+    <div class="stats">
+      <div class="pill day">☀️ Day <span id="dayCount">1</span></div>
+      <div class="pill bloom" id="bloomPill">🌼 Bloom</div>
+      <div class="pill coins" id="coinPill">🪙 <span id="coinCount">40</span></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="field-frame">
+      <div class="grid" id="grid"></div>
+    </div>
+  </main>
+
+  <footer>Tap an empty plot to plant · tap a glowing crop to harvest · progress saves on this device</footer>
+
+  <div class="sheet-backdrop" id="sheetBackdrop">
+    <div class="sheet">
+      <h3>Choose a seed <span class="close" id="closeSheet">✕</span></h3>
+      <div class="seed-list" id="seedList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  /* =======================================================================
+     SUNMEADOW FARM — POC
+     Object model: Farm -> Plot[] -> PlotState, CropType (static defs)
+     Growth phase is TIME-DERIVED (computed from plantedAt), never stored
+     or advanced by a tick — the tick loop below only re-renders, it never
+     mutates growth state. A plot is always correct no matter how long
+     it's been since the player last looked.
+     Every Plot always holds a PlotState; empty plots use status "empty".
+     ======================================================================= */
+
+  // ---------- CropType (static definitions) ----------
+  const CROP_TYPES = {
+    carrot:     { id:'carrot',     name:'Carrot',     emoji:'🥕', sprout:'🌱', cost:5,  sell:9,  growDurationMs:5000  },
+    radish:     { id:'radish',     name:'Radish',     emoji:'🌰', sprout:'🌱', cost:6,  sell:11, growDurationMs:6000  },
+    strawberry: { id:'strawberry', name:'Strawberry', emoji:'🍓', sprout:'🌱', cost:7,  sell:13, growDurationMs:7000  },
+    tomato:     { id:'tomato',     name:'Tomato',     emoji:'🍅', sprout:'🌿', cost:9,  sell:17, growDurationMs:8000  },
+    corn:       { id:'corn',       name:'Corn',       emoji:'🌽', sprout:'🌿', cost:10, sell:19, growDurationMs:9000  },
+    eggplant:   { id:'eggplant',   name:'Eggplant',   emoji:'🍆', sprout:'🌿', cost:11, sell:21, growDurationMs:10000 },
+    pepper:     { id:'pepper',     name:'Bell Pepper',emoji:'🫑', sprout:'🌿', cost:12, sell:23, growDurationMs:11000 },
+    sunflower:  { id:'sunflower',  name:'Sunflower',  emoji:'🌻', sprout:'🌱', cost:14, sell:27, growDurationMs:12000 },
+    pumpkin:    { id:'pumpkin',    name:'Pumpkin',    emoji:'🎃', sprout:'🌿', cost:16, sell:31, growDurationMs:14000 },
+    watermelon: { id:'watermelon', name:'Watermelon', emoji:'🍉', sprout:'🌿', cost:18, sell:35, growDurationMs:16000 },
+  };
+
+  // ---------- PlotState ----------
+  // status: 'empty' | 'growing' | 'ripe' — lifecycle, explicitly stored.
+  // Visual growth phase is NOT stored — it's derived from plantedAt on read.
+  class PlotState {
+    constructor({ status = 'empty', cropTypeId = null, plantedAt = null } = {}) {
+      this.status = status;
+      this.cropTypeId = cropTypeId;
+      this.plantedAt = plantedAt;
+    }
+    static empty(){ return new PlotState({ status:'empty', cropTypeId:null, plantedAt:null }); }
+    static plant(cropTypeId, now = Date.now()){ return new PlotState({ status:'growing', cropTypeId, plantedAt: now }); }
+
+    refreshedStatus(now = Date.now()){
+      if (this.status === 'empty') return 'empty';
+      const cropType = CROP_TYPES[this.cropTypeId];
+      const elapsed = now - this.plantedAt;
+      return elapsed >= cropType.growDurationMs ? 'ripe' : 'growing';
+    }
+    progressFraction(now = Date.now()){
+      if (this.status === 'empty') return 0;
+      const cropType = CROP_TYPES[this.cropTypeId];
+      const elapsed = now - this.plantedAt;
+      return Math.min(1, elapsed / cropType.growDurationMs);
+    }
+    toJSON(){ return { status:this.status, cropTypeId:this.cropTypeId, plantedAt:this.plantedAt }; }
+    static fromJSON(data){ return data ? new PlotState(data) : PlotState.empty(); }
+  }
+
+  // ---------- Plot ----------
+  class Plot {
+    constructor(index, state = PlotState.empty()){ this.index = index; this.state = state; }
+    plant(cropTypeId){
+      if (this.state.refreshedStatus() !== 'empty') return false;
+      this.state = PlotState.plant(cropTypeId);
+      return true;
+    }
+    harvest(){
+      if (this.state.refreshedStatus() !== 'ripe') return null;
+      const cropTypeId = this.state.cropTypeId;
+      this.state = PlotState.empty();
+      return cropTypeId;
+    }
+    toJSON(){ return { index:this.index, state:this.state.toJSON() }; }
+    static fromJSON(data){ return new Plot(data.index, PlotState.fromJSON(data.state)); }
+  }
+
+  // ---------- Farm ----------
+  class Farm {
+    constructor(size = 16){
+      this.plots = Array.from({ length: size }, (_, i) => new Plot(i));
+      this.coins = 40;
+      this.lastBloomDate = null; // 'YYYY-MM-DD' — gates the once-a-day bloom bonus
+    }
+    plantAt(index, cropTypeId){
+      const cropType = CROP_TYPES[cropTypeId];
+      if (this.coins < cropType.cost) return false;
+      const planted = this.plots[index].plant(cropTypeId);
+      if (planted) this.coins -= cropType.cost;
+      return planted;
+    }
+    harvestAt(index){
+      const cropTypeId = this.plots[index].harvest();
+      if (!cropTypeId) return null;
+      const sellValue = CROP_TYPES[cropTypeId].sell;
+      this.coins += sellValue;
+      return { cropTypeId, sellValue };
+    }
+    static todayKey(now = new Date()){
+      return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    }
+    canCollectBloom(){ return this.lastBloomDate !== Farm.todayKey(); }
+    collectBloom(){
+      if (!this.canCollectBloom()) return 0;
+      const reward = 8;
+      this.coins += reward;
+      this.lastBloomDate = Farm.todayKey();
+      return reward;
+    }
+    toJSON(){
+      return { plots: this.plots.map(p => p.toJSON()), coins: this.coins, lastBloomDate: this.lastBloomDate };
+    }
+    static fromJSON(data){
+      const farm = new Farm(data.plots.length);
+      farm.plots = data.plots.map(Plot.fromJSON);
+      farm.coins = data.coins ?? 40;
+      farm.lastBloomDate = data.lastBloomDate ?? null;
+      return farm;
+    }
+  }
+
+  // ---------- Persistence ----------
+  const STORAGE_KEY = 'sunmeadow_farm_poc_v2';
+  function saveFarm(farm){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(farm.toJSON())); }
+    catch (e) { console.error('Save failed', e); }
+  }
+  function loadFarm(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? Farm.fromJSON(JSON.parse(raw)) : new Farm(16);
+    } catch (e) {
+      console.error('Load failed, starting fresh', e);
+      return new Farm(16);
+    }
+  }
+
+  // ---------- App wiring ----------
+  let farm = loadFarm();
+  let day = 1; // decorative only, not persisted — resets each visit on purpose to stay simple
+  let activeTileIndex = null;
+
+  const gridEl = document.getElementById('grid');
+  const coinCountEl = document.getElementById('coinCount');
+  const coinPillEl = document.getElementById('coinPill');
+  const dayCountEl = document.getElementById('dayCount');
+  const bloomPillEl = document.getElementById('bloomPill');
+  const sheetBackdrop = document.getElementById('sheetBackdrop');
+  const seedListEl = document.getElementById('seedList');
+  const toastEl = document.getElementById('toast');
+
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1600);
+  }
+
+  function pulseCoins(){
+    coinCountEl.textContent = farm.coins;
+    coinPillEl.classList.remove('pulse');
+    void coinPillEl.offsetWidth;
+    coinPillEl.classList.add('pulse');
+  }
+
+  function renderBloomPill(){
+    const can = farm.canCollectBloom();
+    bloomPillEl.classList.toggle('disabled', !can);
+    bloomPillEl.textContent = can ? '🌼 Bloom' : '🌼 Bloomed';
+  }
+
+  bloomPillEl.addEventListener('click', () => {
+    const reward = farm.collectBloom();
+    if (reward > 0) {
+      saveFarm(farm);
+      pulseCoins();
+      renderBloomPill();
+      showToast(`+${reward} bonus coins 🌼`);
+    }
+  });
+
+  function buildGrid(){
+    gridEl.innerHTML = '';
+    farm.plots.forEach((plot, i) => {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.dataset.index = i;
+      tile.addEventListener('click', () => onTileClick(i, tile));
+      gridEl.appendChild(tile);
+      renderTile(i, false);
+    });
+  }
+
+  function onTileClick(i, tileEl){
+    const status = farm.plots[i].state.refreshedStatus();
+    if (status === 'empty') {
+      activeTileIndex = i;
+      openSheet();
+    } else if (status === 'ripe') {
+      harvest(i, tileEl);
+    }
+    // growing: no-op tap, cozy games don't punish impatience
+  }
+
+  function openSheet(){
+    renderSeedList();
+    sheetBackdrop.classList.add('open');
+  }
+  function closeSheetFn(){ sheetBackdrop.classList.remove('open'); activeTileIndex = null; }
+  document.getElementById('closeSheet').addEventListener('click', closeSheetFn);
+  sheetBackdrop.addEventListener('click', (e) => { if (e.target === sheetBackdrop) closeSheetFn(); });
+
+  function renderSeedList(){
+    seedListEl.innerHTML = '';
+    Object.values(CROP_TYPES).forEach(crop => {
+      const affordable = farm.coins >= crop.cost;
+      const item = document.createElement('div');
+      item.className = 'seed-item' + (affordable ? '' : ' disabled');
+      item.innerHTML = `
+        <div class="seed-emoji">${crop.emoji}</div>
+        <div class="seed-info">
+          <div class="seed-name">${crop.name}</div>
+          <div class="seed-time">grows in ${Math.round(crop.growDurationMs/1000)}s · sells 🪙${crop.sell}</div>
+        </div>
+        <div class="seed-cost">🪙${crop.cost}</div>
+      `;
+      if (affordable) item.addEventListener('click', () => plantCrop(crop.id));
+      seedListEl.appendChild(item);
+    });
+  }
+
+  function plantCrop(cropTypeId){
+    if (activeTileIndex === null) return;
+    const planted = farm.plantAt(activeTileIndex, cropTypeId);
+    if (!planted) return;
+    saveFarm(farm);
+    pulseCoins();
+    closeSheetFn();
+    renderTile(activeTileIndex, true);
+  }
+
+  function renderTile(i, justPlanted){
+    const tileEl = gridEl.children[i];
+    const plot = farm.plots[i];
+    const status = plot.state.refreshedStatus();
+    tileEl.innerHTML = '';
+
+    if (status === 'empty') {
+      tileEl.className = 'tile empty';
+      return;
+    }
+    tileEl.className = 'tile filled';
+    const cropType = CROP_TYPES[plot.state.cropTypeId];
+    const cropSpan = document.createElement('div');
+    cropSpan.className = 'crop ' + (status === 'ripe' ? 'ripe' : 'sprout') + (justPlanted ? ' just-planted' : '');
+    cropSpan.textContent = status === 'ripe' ? cropType.emoji : cropType.sprout;
+    tileEl.appendChild(cropSpan);
+
+    if (status !== 'ripe') {
+      const ring = document.createElement('div');
+      ring.className = 'progress-ring';
+      const bar = document.createElement('div');
+      bar.style.width = Math.round(plot.state.progressFraction() * 100) + '%';
+      ring.appendChild(bar);
+      tileEl.appendChild(ring);
+    }
+  }
+
+  function harvest(i, tileEl){
+    const result = farm.harvestAt(i);
+    if (!result) return;
+
+    // sparkle burst
+    const burst = document.createElement('div');
+    burst.className = 'burst';
+    for (let s = 0; s < 6; s++) {
+      const spark = document.createElement('div');
+      spark.className = 'spark';
+      spark.textContent = ['✨','⭐','💫'][s % 3];
+      const angle = (Math.PI*2/6)*s;
+      spark.style.setProperty('--dx', Math.cos(angle)*40 + 'px');
+      spark.style.setProperty('--dy', Math.sin(angle)*40 + 'px');
+      burst.appendChild(spark);
+    }
+    tileEl.appendChild(burst);
+    setTimeout(() => burst.remove(), 750);
+
+    // flying coin
+    const rect = tileEl.getBoundingClientRect();
+    const coinTargetRect = coinPillEl.getBoundingClientRect();
+    const coinFly = document.createElement('div');
+    coinFly.className = 'coin-fly';
+    coinFly.textContent = '🪙';
+    coinFly.style.left = (rect.left + rect.width/2 - 10) + 'px';
+    coinFly.style.top = (rect.top + rect.height/2 - 10) + 'px';
+    const tx = (coinTargetRect.left + coinTargetRect.width/2) - (rect.left + rect.width/2);
+    const ty = (coinTargetRect.top + coinTargetRect.height/2) - (rect.top + rect.height/2);
+    coinFly.style.setProperty('--tx', tx + 'px');
+    coinFly.style.setProperty('--ty', ty + 'px');
+    document.body.appendChild(coinFly);
+    setTimeout(() => {
+      coinFly.remove();
+      pulseCoins();
+      saveFarm(farm);
+    }, 700);
+
+    setTimeout(() => renderTile(i, false), 80);
+  }
+
+  // Re-render loop — purely a display refresh. No state mutation happens
+  // here: growth status is recomputed fresh from plantedAt every tick, so
+  // this is safe to run at any interval without risking drift.
+  setInterval(() => {
+    farm.plots.forEach((plot, i) => {
+      if (plot.state.refreshedStatus() === 'empty') return;
+      renderTile(i, false);
+    });
+  }, 200);
+
+  // gentle day cycle, decorative only
+  setInterval(() => {
+    day += 1;
+    dayCountEl.textContent = day;
+  }, 45000);
+
+  buildGrid();
+  pulseCoins();
+  renderBloomPill();
+})();
+</script>
+</body>
+</html>
